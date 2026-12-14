@@ -12,14 +12,13 @@ app.use(helmet());
 app.use(express.json());
 
 import session from "express-session";
-app.use(
-  session({
-    secret: process.env.SESSION_KEY,
-    resave: false,
-    saveUninitialized: false,
-    cookie: { secure: false },
-  }),
-);
+const sessionMiddleware = session({
+  secret: process.env.SESSION_KEY,
+  resave: false,
+  saveUninitialized: false,
+  cookie: { secure: false },
+});
+app.use(sessionMiddleware);
 
 import { rateLimit } from "express-rate-limit";
 const limiter = rateLimit({
@@ -40,7 +39,9 @@ const authenticationLimiter = rateLimit({
 app.use(["/api/login", "/api/signup"], authenticationLimiter);
 
 import authRouter from "./routers/authRouter.js";
+import observationsRouter from "./routers/observationsRouter.js";
 app.use(authRouter);
+app.use(observationsRouter);
 
 app.all("/{*splat}", (req, res) => {
   res.status(404).send({ message: "Route not found" });
@@ -48,10 +49,28 @@ app.all("/{*splat}", (req, res) => {
 
 const PORT = process.env.PORT ?? 9090;
 
-app.listen(PORT, (error) => {
-  if (error) {
-    console.log("Error starting the server", error);
-    return;
-  }
+import http from "http";
+const server = http.createServer(app);
+
+import { Server } from "socket.io";
+const io = new Server(server);
+
+io.engine.use(sessionMiddleware);
+
+io.on("connection", (socket) => {
+  socket.on("client-sent-observation", (data) => {
+    const session = socket.request.session;
+
+    if (!session.user) {
+      return;
+    }
+
+    socket.broadcast.emit("server-sent-observation", {
+      object: data.object,
+    });
+  });
+});
+
+server.listen(PORT, () => {
   console.log("Server is running on port", PORT);
 });

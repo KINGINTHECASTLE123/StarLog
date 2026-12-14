@@ -8,6 +8,10 @@ export default defineConfig({
       "/api": {
         target: "http://localhost:9090",
       },
+      "/socket.io": {
+        target: "ws://localhost:9090",
+        ws: true,
+      },
     },
   },
 });

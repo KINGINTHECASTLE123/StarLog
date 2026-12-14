@@ -14,11 +14,11 @@ export async function sendWelcomeEmail(email) {
   });
 
   const info = await transporter.sendMail({
-    from: `"Stjernelog" <${testAccount.user}>`,
+    from: `"StarLog" <${testAccount.user}>`,
     to: email,
-    subject: "Welcome to Stjernelog",
-    text: "Thanks for creating a Stjernelog account.",
-    html: "<p>Thanks for creating a Stjernelog account.</p>",
+    subject: "Welcome to StarLog",
+    text: "Thanks for creating a StarLog account.",
+    html: "<p>Thanks for creating a StarLog account.</p>",
   });
 
   console.log("Welcome email preview:", nodemailer.getTestMessageUrl(info));

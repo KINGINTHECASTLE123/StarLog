@@ -55,6 +55,12 @@
   <button type="submit">Create user</button>
 
   <p>
+    By creating an account you accept our <Link to="/privacy">
+      privacy policy
+    </Link>.
+  </p>
+
+  <p>
     Already have an account?
     <Link to="/login">Login</Link>
   </p>

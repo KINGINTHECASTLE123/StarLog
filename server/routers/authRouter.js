@@ -1,18 +1,11 @@
 import { Router } from "express";
+import { isLoggedIn } from "../middleware/authMiddleware.js";
 import { hashPassword, comparePassword } from "../util/passwordUtil.js";
 import { sendWelcomeEmail } from "../util/emailUtil.js";
 import db from "../database/connection.js";
 
 const router = Router();
 
-function isLoggedIn(req, res, next) {
-  if (!req.session.user) {
-    return res.status(401).send({ message: "You must be logged in" });
-  }
-  next();
-}
-
-// Signup
 router.post("/api/signup", async (req, res) => {
   const { email, password } = req.body;
 
@@ -36,14 +29,13 @@ router.post("/api/signup", async (req, res) => {
 
   try {
     await sendWelcomeEmail(email);
-  } catch (error) {
-    console.error("Could not send welcome email:", error);
+  } catch {
+    // Ignore email errors, signup should succeed
   }
 
   res.status(201).send({ message: "User created" });
 });
 
-// Login
 router.post("/api/login", async (req, res) => {
   const { email, password } = req.body;
 
@@ -65,7 +57,6 @@ router.post("/api/login", async (req, res) => {
   res.send({ data: req.session.user });
 });
 
-// Logout
 router.post("/api/logout", (req, res) => {
   req.session.destroy((error) => {
     if (error) {
@@ -76,9 +67,19 @@ router.post("/api/logout", (req, res) => {
   });
 });
 
-// Get the logged in user profile
 router.get("/api/profile", isLoggedIn, (req, res) => {
   res.send({ data: req.session.user });
+});
+
+router.delete("/api/users/me", isLoggedIn, (req, res) => {
+  const userId = req.session.user.id;
+
+  db.prepare("DELETE FROM observations WHERE user_id = ?").run(userId);
+  db.prepare("DELETE FROM users WHERE id = ?").run(userId);
+
+  req.session.destroy(() => {
+    res.send({ message: "Account deleted" });
+  });
 });
 
 export default router;

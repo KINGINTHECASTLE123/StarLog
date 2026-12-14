@@ -4,7 +4,9 @@
   import { user } from "./stores/user.js";
   import Login from "./pages/Login/Login.svelte";
   import Signup from "./pages/Signup/Signup.svelte";
+  import Home from "./pages/Home/Home.svelte";
   import PrivateRoute from "./components/PrivateRoute/PrivateRoute.svelte";
+  import Privacy from "./pages/Privacy/Privacy.svelte";
 
   async function logout() {
     await fetch("/api/logout", {
@@ -20,9 +22,19 @@
   <Toaster />
 
   {#if $user}
-    <nav class="app-nav">
-      <span>{$user.email}</span>
-      <button type="button" onclick={logout}>Log out</button>
+    <nav class="container">
+      <ul>
+        <li><strong>StarLog ✨</strong></li>
+      </ul>
+
+      <ul>
+        <li>{$user.email}</li>
+        <li>
+          <button type="button" class="logout-button" onclick={logout}>
+            Log out
+          </button>
+        </li>
+      </ul>
     </nav>
   {/if}
 
@@ -35,9 +47,13 @@
       <Signup />
     </Route>
 
+    <Route path="/privacy">
+      <Privacy />
+    </Route>
+
     <Route path="/">
       <PrivateRoute>
-        <p>You are now logged in.</p>
+        <Home />
       </PrivateRoute>
     </Route>
 
