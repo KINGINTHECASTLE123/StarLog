@@ -175,22 +175,17 @@
 </script>
 
 <div class="dashboard">
-  <header class="dashboard-header">
-    <p class="eyebrow">ASTRONOMY JOURNAL</p>
-    <p>Explore the universe, one observation at a time</p>
-  </header>
-
-  <section>
-    <article class="stat-card">
-      <p>Total observations</p>
-      <h2>{observations.length}</h2>
-    </article>
-  </section>
-
   <section class="dashboard-content">
     <header class="section-header">
-      <p class="eyebrow">YOUR COLLECTION</p>
-      <h1>My observations</h1>
+      <div>
+        <p class="eyebrow">YOUR COLLECTION</p>
+        <h1>My observations</h1>
+      </div>
+
+      <article class="observation-count">
+        <p>Total observations</p>
+        <strong>{observations.length}</strong>
+      </article>
     </header>
 
     <div class="dashboard-layout">
