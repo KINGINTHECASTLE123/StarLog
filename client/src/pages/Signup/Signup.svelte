@@ -1,6 +1,7 @@
 <script>
   import { Link, navigate } from "svelte-routing";
   import toast from "svelte-5-french-toast";
+  import { BASE_URL } from "../../stores/generalStore.js";
 
   let email = $state("");
   let password = $state("");
@@ -9,8 +10,9 @@
     event.preventDefault();
 
     try {
-      const response = await fetch("/api/signup", {
+      const response = await fetch($BASE_URL + "/api/signup", {
         method: "POST",
+        credentials: "include",
         headers: {
           "Content-Type": "application/json",
         },
@@ -20,7 +22,7 @@
       const data = await response.json();
 
       if (response.ok) {
-        toast.success(data.message);
+        toast.success("Account created");
         navigate("/login");
       } else {
         toast.error(data.message);
@@ -52,7 +54,7 @@
     required
   />
 
-  <button type="submit">Create user</button>
+  <button type="submit">Create account</button>
 
   <p>
     By creating an account you accept our <Link to="/privacy">

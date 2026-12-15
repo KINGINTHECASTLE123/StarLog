@@ -1,9 +1,10 @@
 <script>
   import { onMount } from "svelte";
-  import { user } from "../../stores/user.js";
   import { navigate } from "svelte-routing";
-  import { io } from "socket.io-client";
   import toast from "svelte-5-french-toast";
+  import { io } from "socket.io-client";
+  import { BASE_URL } from "../../stores/generalStore.js";
+  import { user } from "../../stores/user.js";
 
   let observations = $state([]);
   let isLoading = $state(true);
@@ -12,11 +13,18 @@
   let editingId = $state(null);
   let editingObject = $state("");
   let editingNotes = $state("");
+  let category = $state("");
+  let editingCategory = $state("");
+  let confirmAccountDelete = $state(false);
 
   let socket;
 
+  const categories = ["planet", "moon", "star", "galaxy", "nebula"];
+
   onMount(() => {
-    socket = io();
+    socket = io($BASE_URL, {
+      withCredentials: true,
+    });
 
     socket.on("server-sent-observation", (data) => {
       toast(`${data.object} was just observed`, {
@@ -24,9 +32,7 @@
       });
     });
 
-    fetchObservations().then(() => {
-      isLoading = false;
-    });
+    fetchObservations();
 
     return () => {
       socket.disconnect();
@@ -35,7 +41,9 @@
 
   async function fetchObservations() {
     try {
-      const response = await fetch("/api/observations");
+      const response = await fetch($BASE_URL + "/api/observations", {
+        credentials: "include",
+      });
       const data = await response.json();
 
       if (response.ok) {
@@ -46,19 +54,21 @@
     } catch {
       toast.error("Could not fetch observations");
     }
+
+    isLoading = false;
   }
 
-  async function createObservation() {
+  async function createObservation(event) {
+    event.preventDefault();
+
     try {
-      const response = await fetch("/api/observations", {
+      const response = await fetch($BASE_URL + "/api/observations", {
         method: "POST",
+        credentials: "include",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({
-          object: object,
-          notes: notes,
-        }),
+        body: JSON.stringify({ object, notes, category }),
       });
 
       const data = await response.json();
@@ -67,12 +77,11 @@
         toast.success("Observation created");
         await fetchObservations();
 
-        socket.emit("client-sent-observation", {
-          object: object,
-        });
+        socket.emit("client-sent-observation", { object });
 
         object = "";
         notes = "";
+        category = "";
       } else {
         toast.error(data.message);
       }
@@ -81,45 +90,25 @@
     }
   }
 
-  async function deleteObservation(id) {
-    const confirmed = confirm(
-      "Are you sure you want to delete this observation?",
-    );
-
-    if (!confirmed) {
-      return;
-    }
+  async function updateObservation(event) {
+    event.preventDefault();
 
     try {
-      const response = await fetch(`/api/observations/${id}`, {
-        method: "DELETE",
-      });
-
-      const data = await response.json();
-
-      if (response.ok) {
-        toast.success("Observation deleted");
-        await fetchObservations();
-      } else {
-        toast.error(data.message);
-      }
-    } catch {
-      toast.error("Could not delete observation");
-    }
-  }
-
-  async function updateObservation() {
-    try {
-      const response = await fetch(`/api/observations/${editingId}`, {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
+      const response = await fetch(
+        $BASE_URL + `/api/observations/${editingId}`,
+        {
+          method: "PUT",
+          credentials: "include",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            object: editingObject,
+            notes: editingNotes,
+            category: editingCategory,
+          }),
         },
-        body: JSON.stringify({
-          object: editingObject,
-          notes: editingNotes,
-        }),
-      });
+      );
 
       const data = await response.json();
 
@@ -135,16 +124,36 @@
     }
   }
 
-  async function deleteAccount() {
-    const confirmed = confirm("Are you sure you want to delete this account?");
+  async function deleteObservation(id) {
+    try {
+      const response = await fetch($BASE_URL + `/api/observations/${id}`, {
+        method: "DELETE",
+        credentials: "include",
+      });
 
-    if (!confirmed) {
+      const data = await response.json();
+
+      if (response.ok) {
+        toast.success("Observation deleted");
+        await fetchObservations();
+      } else {
+        toast.error(data.message);
+      }
+    } catch {
+      toast.error("Could not delete observation");
+    }
+  }
+
+  async function deleteAccount() {
+    if (!confirmAccountDelete) {
+      confirmAccountDelete = true;
       return;
     }
 
     try {
-      const response = await fetch("/api/users/me", {
+      const response = await fetch($BASE_URL + "/api/users/me", {
         method: "DELETE",
+        credentials: "include",
       });
 
       const data = await response.json();
@@ -165,12 +174,14 @@
     editingId = observation.id;
     editingObject = observation.object;
     editingNotes = observation.notes;
+    editingCategory = observation.category;
   }
 
   function closeEditForm() {
     editingId = null;
     editingObject = "";
     editingNotes = "";
+    editingCategory = "";
   }
 </script>
 
@@ -178,7 +189,6 @@
   <section class="dashboard-content">
     <header class="section-header">
       <div>
-        <p class="eyebrow">YOUR COLLECTION</p>
         <h1>My observations</h1>
       </div>
 
@@ -197,8 +207,20 @@
         {:else}
           {#each observations as observation (observation.id)}
             <article class="observation-card">
+              <img
+                src="/images/{observation.category}.jpg"
+                alt={observation.category}
+                class="card-image"
+              />
               <h3>{observation.object}</h3>
-              <p>{observation.notes}</p>
+
+              <small class="card-meta">
+                {observation.category} ∙ {observation.observed_at.slice(0, 10)}
+              </small>
+
+              {#if observation.notes}
+                <p>{observation.notes}</p>
+              {/if}
 
               <div class="card-actions">
                 <button
@@ -223,12 +245,7 @@
       <article>
         {#if editingId !== null}
           <h3>Edit observation</h3>
-          <form
-            onsubmit={(event) => {
-              event.preventDefault();
-              updateObservation();
-            }}
-          >
+          <form onsubmit={updateObservation}>
             <label for="edit-object">Object</label>
             <input
               id="edit-object"
@@ -236,6 +253,14 @@
               bind:value={editingObject}
               required
             />
+
+            <label for="edit-category">Type</label>
+            <select id="edit-category" bind:value={editingCategory} required>
+              <option value="" disabled>Choose a type</option>
+              {#each categories as type}
+                <option value={type}>{type}</option>
+              {/each}
+            </select>
 
             <label for="edit-notes">Notes</label>
             <textarea id="edit-notes" bind:value={editingNotes}></textarea>
@@ -247,12 +272,7 @@
           </form>
         {:else}
           <h3>New observation</h3>
-          <form
-            onsubmit={(event) => {
-              event.preventDefault();
-              createObservation();
-            }}
-          >
+          <form onsubmit={createObservation}>
             <label for="object">Object</label>
             <input
               id="object"
@@ -261,6 +281,14 @@
               bind:value={object}
               required
             />
+
+            <label for="category">Type</label>
+            <select id="category" bind:value={category} required>
+              <option value="" disabled>Choose a type</option>
+              {#each categories as type}
+                <option value={type}>{type}</option>
+              {/each}
+            </select>
 
             <label for="notes">Notes</label>
             <textarea
@@ -276,7 +304,7 @@
 
     <footer class="dashboard-footer">
       <button type="button" class="outline secondary" onclick={deleteAccount}>
-        Delete account
+        {confirmAccountDelete ? "Click again to delete" : "Delete account"}
       </button>
     </footer>
   </section>

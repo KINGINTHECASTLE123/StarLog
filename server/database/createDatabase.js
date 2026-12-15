@@ -11,6 +11,8 @@ db.exec(`
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         user_id INTEGER NOT NULL,
         object TEXT NOT NULL,
+        category TEXT NOT NULL
+            CHECK (category IN ('planet', 'moon', 'star', 'galaxy', 'nebula')),
         notes TEXT,
         observed_at DATETIME DEFAULT CURRENT_TIMESTAMP,
         FOREIGN KEY (user_id) REFERENCES users (id)

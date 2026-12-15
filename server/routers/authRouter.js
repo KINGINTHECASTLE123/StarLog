@@ -5,6 +5,10 @@ import db from "../database/connection.js";
 
 const router = Router();
 
+router.get("/api/profile", isLoggedIn, (req, res) => {
+  res.send({ data: req.session.user });
+});
+
 router.post("/api/signup", async (req, res) => {
   let { email, password } = req.body || {};
   email = email?.trim().toLowerCase();
@@ -23,21 +27,25 @@ router.post("/api/signup", async (req, res) => {
     });
   }
 
-  const existingUser = db
-    .prepare("SELECT id FROM users WHERE email = ?")
-    .get(email);
-  if (existingUser) {
-    return res.status(409).send({ message: "Email is already in use" });
+  try {
+    const existingUser = db
+      .prepare("SELECT id FROM users WHERE email = ?")
+      .get(email);
+    if (existingUser) {
+      return res.status(409).send({ message: "Email is already in use" });
+    }
+
+    const hashedPassword = await hashPassword(password);
+
+    db.prepare("INSERT INTO users (email, password) VALUES (?, ?)").run(
+      email,
+      hashedPassword,
+    );
+
+    res.status(201).send({ message: "User created" });
+  } catch {
+    return res.status(500).send({ message: "Error creating the user" });
   }
-
-  const hashedPassword = await hashPassword(password);
-
-  db.prepare("INSERT INTO users (email, password) VALUES (?, ?)").run(
-    email,
-    hashedPassword,
-  );
-
-  res.status(201).send({ message: "User created" });
 });
 
 router.post("/api/login", async (req, res) => {
@@ -48,41 +56,51 @@ router.post("/api/login", async (req, res) => {
     return res.status(400).send({ message: "Email and password are required" });
   }
 
-  const user = db.prepare("SELECT * FROM users WHERE email = ?").get(email);
+  try {
+    const user = db.prepare("SELECT * FROM users WHERE email = ?").get(email);
 
-  if (!user || !(await comparePassword(password, user.password))) {
-    return res.status(401).send({ message: "Wrong email or password" });
+    if (!user || !(await comparePassword(password, user.password))) {
+      return res.status(401).send({ message: "Wrong email or password" });
+    }
+
+    req.session.user = {
+      id: user.id,
+      email: user.email,
+    };
+
+    res.send({ data: req.session.user });
+  } catch {
+    return res.status(500).send({ message: "Error logging in" });
   }
-
-  req.session.user = {
-    id: user.id,
-    email: user.email,
-  };
-
-  res.send({ data: req.session.user });
 });
 
 router.post("/api/logout", (req, res) => {
   req.session.destroy((error) => {
     if (error) {
-      return res.status(500).send({ message: "Could not log out" });
+      return res.status(500).send({ message: "Error logging out" });
     }
 
     res.send({ message: "Logged out" });
   });
 });
 
-router.get("/api/profile", isLoggedIn, (req, res) => {
-  res.send({ data: req.session.user });
-});
-
 router.delete("/api/users/me", isLoggedIn, (req, res) => {
   const userId = req.session.user.id;
 
-  db.prepare("DELETE FROM observations WHERE user_id = ?").run(userId);
-  db.prepare("DELETE FROM users WHERE id = ?").run(userId);
+  try {
+    db.prepare("DELETE FROM observations WHERE user_id = ?").run(userId);
+    db.prepare("DELETE FROM users WHERE id = ?").run(userId);
+  } catch {
+    return res.status(500).send({ message: "Error deleting the account" });
+  }
 
-  req.session.destroy(() => {
+  req.session.destroy((error) => {
+    if (error) {
+      return res
+        .status(500)
+        .send({ message: "Error destroying the user session" });
+    }
+
     res.send({ message: "Account deleted" });
   });
 });

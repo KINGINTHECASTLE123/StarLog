@@ -1,17 +1,19 @@
 <script>
   import { Router, Route, navigate, Link } from "svelte-routing";
-  import { user } from "./stores/user.js";
   import toast, { Toaster } from "svelte-5-french-toast";
-  import Login from "./pages/Login/Login.svelte";
+  import { BASE_URL } from "./stores/generalStore.js";
+  import { user } from "./stores/user.js";
   import Signup from "./pages/Signup/Signup.svelte";
+  import Login from "./pages/Login/Login.svelte";
   import Home from "./pages/Home/Home.svelte";
   import PrivateRoute from "./components/PrivateRoute/PrivateRoute.svelte";
   import Privacy from "./pages/Privacy/Privacy.svelte";
 
   async function logout() {
     try {
-      const response = await fetch("/api/logout", {
+      const response = await fetch($BASE_URL + "/api/logout", {
         method: "POST",
+        credentials: "include",
       });
 
       const data = await response.json();

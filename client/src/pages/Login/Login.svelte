@@ -1,6 +1,7 @@
 <script>
   import { Link, navigate } from "svelte-routing";
   import toast from "svelte-5-french-toast";
+  import { BASE_URL } from "../../stores/generalStore.js";
   import { user } from "../../stores/user.js";
 
   let email = $state("");
@@ -10,8 +11,9 @@
     event.preventDefault();
 
     try {
-      const response = await fetch("/api/login", {
+      const response = await fetch($BASE_URL + "/api/login", {
         method: "POST",
+        credentials: "include",
         headers: {
           "Content-Type": "application/json",
         },
@@ -58,6 +60,6 @@
 
   <p>
     Don't have an account?
-    <Link to="/signup">Create user</Link>
+    <Link to="/signup">Create account</Link>
   </p>
 </form>

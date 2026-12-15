@@ -1,6 +1,7 @@
 <script>
   import { onMount } from "svelte";
   import { navigate } from "svelte-routing";
+  import { BASE_URL } from "../../stores/generalStore.js";
   import { user } from "../../stores/user.js";
 
   let { children } = $props();
@@ -8,7 +9,9 @@
 
   onMount(async () => {
     try {
-      const response = await fetch("/api/profile");
+      const response = await fetch($BASE_URL + "/api/profile", {
+        credentials: "include",
+      });
 
       if (!response.ok) {
         navigate("/login");
