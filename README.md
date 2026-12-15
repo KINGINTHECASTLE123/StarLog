@@ -1,8 +1,15 @@
 # StarLog
 
-StarLog is a web app for astronomy enthusiasts. The long-term goal is to help users record observations of the night sky and find good conditions for stargazing.
+StarLog is a personal astronomy journal where users can record and manage their observations of the night sky. Users can create an account, keep track of astronomical objects they have observed, and receive live notifications when other users make new observations.
 
-This hand-in focuses on authentication and authorization. Users can create an account, log in and out, and access a protected page.
+## Features
+
+- Create an account and log in securely.
+- Create, edit and delete personal observations.
+- Store an astronomical object and optional notes for each observation.
+- Receive live notifications when other users create observations using Socket.IO.
+- Delete your account and all associated observations.
+- View a privacy policy explaining how personal data is handled.
 
 ## Tech stack
 
@@ -10,8 +17,9 @@ This hand-in focuses on authentication and authorization. Users can create an ac
 - **Backend:** Node.js and Express
 - **Database:** SQLite using Node's built-in `node:sqlite`
 - **Authentication:** Sessions with `express-session`; passwords hashed with `bcrypt`
-- **Security:** `helmet` for security headers and `express-rate-limit` on login and signup
-- **Email:** Nodemailer and Ethereal for welcome email previews
+- **Real-time communication:** Socket.IO
+- **Styling:** Pico CSS
+- **Security:** `helmet` for security headers and `express-rate-limit` for request rate limiting.
 
 ## Requirements
 
@@ -21,77 +29,104 @@ Node.js 22.13 or newer is required for the built-in `node:sqlite` module.
 
 Run all commands from the project root.
 
-1. Install the dependencies in both folders:
+1. Install dependencies:
 
    ```bash
-   cd server && npm install
-   cd ../client && npm install
-   cd ..
+   npm install
+   npm install --prefix server
+   npm install --prefix client
    ```
 
-2. Create `server/.env` from the example file and set `SESSION_KEY`:
+2. Create the environment file:
 
    ```bash
    cp server/.env.example server/.env
    ```
 
-3. Start the backend in one terminal:
+3. Open `server/.env` and add a secret session key:
 
-   ```bash
-   cd server
-   npm run start-dev
+   ```env
+   SESSION_KEY=your_secret_key
    ```
 
-4. Start the frontend in another terminal:
+4. Start both the backend and frontend:
 
    ```bash
-   cd client
    npm run dev
    ```
 
-5. Open http://localhost:5173. The SQLite database and `users` table are created automatically when the server starts.
+5. Open the application at http://localhost:5173.
 
-The Vite development server forwards `/api` requests to the backend at http://localhost:9090, so the browser only talks to one origin and CORS is not needed.
+The backend runs on port 9090, while the Vite development server forwards API requests to the backend.
 
-## Try the app
+## Database
 
-1. Create an account with an email address and password.
-2. Find the Ethereal email preview link in the server terminal and open it. Ethereal simulates delivery; it does not send mail to a real inbox.
-3. Log in and visit the protected front page.
-4. Log out, then try opening http://localhost:5173/ again. You should be sent to the login page.
+StarLog uses SQLite and contains two tables:
 
-## Project structure
+- **users:** Stores user IDs, email addresses and hashed passwords.
+- **observations:** Stores observations, including the associated user ID, astronomical object, notes and observation timestamp.
 
-```
-StarLog/
-├── server/
-│   ├── app.js           Express setup, middleware and routers
-│   ├── routers/         API routes (authRouter.js), isLoggedIn for protected routes
-│   ├── database/        SQLite connection and table setup
-│   └── util/            Password hashing and welcome email
-└── client/
-    ├── index.html
-    ├── vite.config.js   Svelte plugin and /api proxy
-    └── src/
-        ├── pages/       Login and Signup
-        ├── components/  PrivateRoute
-        └── stores/      User store
+The database and tables are created automatically when the server starts.
+
+You can inspect the database by installing the SQLite extension or using the SQLite command-line tool:
+
+```bash
+sqlite3 server/StarLog.db
 ```
 
 ## API endpoints
 
-| Method | Endpoint       | Description                                           |
-| ------ | -------------- | ----------------------------------------------------- |
-| POST   | `/api/signup`  | Creates an account and sends a welcome email preview. |
-| POST   | `/api/login`   | Checks the credentials and starts a session.          |
-| POST   | `/api/logout`  | Ends the current session.                             |
-| GET    | `/api/profile` | Returns the logged-in user's profile; requires login. |
+| Method | Endpoint                | Description                                             |
+| ------ | ----------------------- | ------------------------------------------------------- |
+| POST   | `/api/signup`           | Creates a new user account.                             |
+| POST   | `/api/login`            | Checks credentials and starts a session.                |
+| POST   | `/api/logout`           | Ends the current session.                               |
+| GET    | `/api/profile`          | Returns the logged-in user's profile.                   |
+| GET    | `/api/observations`     | Retrieves the logged-in user's observations.            |
+| POST   | `/api/observations`     | Creates a new observation.                              |
+| PATCH  | `/api/observations/:id` | Updates an existing observation.                        |
+| DELETE | `/api/observations/:id` | Deletes an observation.                                 |
+| DELETE | `/api/users/me`         | Deletes the user's account and associated observations. |
 
-Login and signup are limited to 5 requests per 15 minutes per IP.
+All endpoints except signup, login and logout require authentication.
 
-## Planned features
+## Security
 
-- Record observations, including notes and optional photos.
-- Browse astronomical targets such as planets, stars, and deep-sky objects.
-- Check weather and cloud cover to find suitable nights for stargazing.
-- Add optional email notifications when clear skies are forecast.
+Login and signup endpoints are rate-limited to 5 failed attempts per 15 minutes to help prevent brute-force attacks.
+
+## Project structure
+
+```text
+StarLog/
+├── server/
+│   ├── app.js
+│   ├── database/
+│   │   ├── connection.js
+│   │   └── createDatabase.js
+│   ├── middleware/
+│   │   └── authMiddleware.js
+│   ├── routers/
+│   │   ├── authRouter.js
+│   │   └── observationsRouter.js
+│   └── util/
+│       └── passwordUtil.js
+│
+├── client/
+│   ├── index.html
+│   ├── vite.config.js
+│   └── src/
+│       ├── App.svelte
+│       ├── app.css
+│       ├── components/
+│       │   └── PrivateRoute/
+│       ├── pages/
+│       │   ├── Home/
+│       │   ├── Login/
+│       │   ├── Signup/
+│       │   └── Privacy/
+│       └── stores/
+│           └── user.js
+│
+├── package.json
+└── README.md
+```

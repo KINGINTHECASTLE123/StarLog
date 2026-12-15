@@ -23,14 +23,15 @@ app.use(sessionMiddleware);
 import { rateLimit } from "express-rate-limit";
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  limit: 100, // Limit each IP to 100 requests per `window` (here, per 15 minutes).
+  limit: 100,
   legacyHeaders: false,
 });
 app.use(limiter);
 
 const authenticationLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  limit: 5, // Limit each IP to 5 requests per `window` (here, per 15 minutes).
+  limit: 5,
+  skipSuccessfulRequests: true,
   legacyHeaders: false,
   message: {
     message: "Too many login or signup attempts. Try again later.",
@@ -58,10 +59,15 @@ const io = new Server(server);
 io.engine.use(sessionMiddleware);
 
 io.on("connection", (socket) => {
-  socket.on("client-sent-observation", (data) => {
-    const session = socket.request.session;
+  const session = socket.request.session;
 
-    if (!session.user) {
+  if (!session.user) {
+    socket.disconnect();
+    return;
+  }
+
+  socket.on("client-sent-observation", (data) => {
+    if (!data?.object) {
       return;
     }
 

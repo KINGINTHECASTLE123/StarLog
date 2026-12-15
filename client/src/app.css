@@ -3,17 +3,11 @@
   --pico-color: #e5eaf5;
   --pico-muted-color: #aab6cc;
 
-  --pico-primary: #8baeff;
-  --pico-primary-hover: #aac3ff;
-  --pico-primary-background: #263d70;
-  --pico-primary-border: var(--pico-primary);
-
   --pico-muted-border-color: #263451;
   --pico-card-background-color: #111a2e;
 
   --pico-form-element-background-color: var(--pico-background-color);
   --pico-form-element-border-color: var(--pico-muted-border-color);
-  --pico-form-element-focus-color: #8baeff;
 }
 
 .auth-form {
@@ -26,7 +20,7 @@
 }
 
 .dashboard {
-  padding: 0rem 0rem 3rem;
+  padding: 0 0 3rem;
   display: flex;
   flex-direction: column;
   gap: 2rem;

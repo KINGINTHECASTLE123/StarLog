@@ -1,7 +1,7 @@
 <script>
   import { Router, Route, navigate, Link } from "svelte-routing";
-  import { Toaster } from "svelte-5-french-toast";
   import { user } from "./stores/user.js";
+  import toast, { Toaster } from "svelte-5-french-toast";
   import Login from "./pages/Login/Login.svelte";
   import Signup from "./pages/Signup/Signup.svelte";
   import Home from "./pages/Home/Home.svelte";
@@ -9,12 +9,23 @@
   import Privacy from "./pages/Privacy/Privacy.svelte";
 
   async function logout() {
-    await fetch("/api/logout", {
-      method: "POST",
-    });
+    try {
+      const response = await fetch("/api/logout", {
+        method: "POST",
+      });
 
-    user.set(null);
-    navigate("/login");
+      const data = await response.json();
+
+      if (response.ok) {
+        user.set(null);
+        toast.success("You are logged out");
+        navigate("/login");
+      } else {
+        toast.error(data.message);
+      }
+    } catch {
+      toast.error("Could not log out");
+    }
   }
 </script>
 

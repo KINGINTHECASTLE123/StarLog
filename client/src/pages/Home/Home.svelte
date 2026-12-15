@@ -3,7 +3,7 @@
   import { user } from "../../stores/user.js";
   import { navigate } from "svelte-routing";
   import { io } from "socket.io-client";
-  import { toast } from "svelte-5-french-toast";
+  import toast from "svelte-5-french-toast";
 
   let observations = $state([]);
   let isLoading = $state(true);
@@ -14,13 +14,6 @@
   let editingNotes = $state("");
 
   let socket;
-
-  async function fetchObservations() {
-    const response = await fetch("/api/observations");
-    const result = await response.json();
-
-    observations = result.data;
-  }
 
   onMount(() => {
     socket = io();
@@ -40,27 +33,51 @@
     };
   });
 
+  async function fetchObservations() {
+    try {
+      const response = await fetch("/api/observations");
+      const data = await response.json();
+
+      if (response.ok) {
+        observations = data.data;
+      } else {
+        toast.error(data.message);
+      }
+    } catch {
+      toast.error("Could not fetch observations");
+    }
+  }
+
   async function createObservation() {
-    const response = await fetch("/api/observations", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        object: object,
-        notes: notes,
-      }),
-    });
-
-    if (response.ok) {
-      await fetchObservations();
-
-      socket.emit("client-sent-observation", {
-        object: object,
+    try {
+      const response = await fetch("/api/observations", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          object: object,
+          notes: notes,
+        }),
       });
 
-      object = "";
-      notes = "";
+      const data = await response.json();
+
+      if (response.ok) {
+        toast.success("Observation created");
+        await fetchObservations();
+
+        socket.emit("client-sent-observation", {
+          object: object,
+        });
+
+        object = "";
+        notes = "";
+      } else {
+        toast.error(data.message);
+      }
+    } catch {
+      toast.error("Could not create observation");
     }
   }
 
@@ -73,31 +90,48 @@
       return;
     }
 
-    const response = await fetch(`/api/observations/${id}`, {
-      method: "DELETE",
-    });
-    if (response.ok) {
-      await fetchObservations();
+    try {
+      const response = await fetch(`/api/observations/${id}`, {
+        method: "DELETE",
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        toast.success("Observation deleted");
+        await fetchObservations();
+      } else {
+        toast.error(data.message);
+      }
+    } catch {
+      toast.error("Could not delete observation");
     }
   }
 
   async function updateObservation() {
-    const response = await fetch(`/api/observations/${editingId}`, {
-      method: "PATCH",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        object: editingObject,
-        notes: editingNotes,
-      }),
-    });
-    if (response.ok) {
-      await fetchObservations();
+    try {
+      const response = await fetch(`/api/observations/${editingId}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          object: editingObject,
+          notes: editingNotes,
+        }),
+      });
 
-      editingId = null;
-      editingObject = "";
-      editingNotes = "";
+      const data = await response.json();
+
+      if (response.ok) {
+        toast.success("Observation updated");
+        await fetchObservations();
+        closeEditForm();
+      } else {
+        toast.error(data.message);
+      }
+    } catch {
+      toast.error("Could not update observation");
     }
   }
 
@@ -108,15 +142,21 @@
       return;
     }
 
-    const response = await fetch("/api/users/me", {
-      method: "DELETE",
-    });
+    try {
+      const response = await fetch("/api/users/me", {
+        method: "DELETE",
+      });
 
-    if (response.ok) {
-      user.set(null);
-      toast.success("Account deleted");
-      navigate("/login");
-    } else {
+      const data = await response.json();
+
+      if (response.ok) {
+        user.set(null);
+        toast.success("Account deleted");
+        navigate("/login");
+      } else {
+        toast.error(data.message);
+      }
+    } catch {
       toast.error("Could not delete account");
     }
   }
@@ -127,7 +167,7 @@
     editingNotes = observation.notes;
   }
 
-  function cancelEdit() {
+  function closeEditForm() {
     editingId = null;
     editingObject = "";
     editingNotes = "";
@@ -140,7 +180,7 @@
     <p>Explore the universe, one observation at a time</p>
   </header>
 
-  <section class="dashboard-stats">
+  <section>
     <article class="stat-card">
       <p>Total observations</p>
       <h2>{observations.length}</h2>
@@ -195,13 +235,18 @@
             }}
           >
             <label for="edit-object">Object</label>
-            <input id="edit-object" type="text" bind:value={editingObject} />
+            <input
+              id="edit-object"
+              type="text"
+              bind:value={editingObject}
+              required
+            />
 
             <label for="edit-notes">Notes</label>
             <textarea id="edit-notes" bind:value={editingNotes}></textarea>
 
             <button type="submit">Save changes</button>
-            <button class="secondary" type="button" onclick={cancelEdit}>
+            <button class="secondary" type="button" onclick={closeEditForm}>
               Cancel
             </button>
           </form>

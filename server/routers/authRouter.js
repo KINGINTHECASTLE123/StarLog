@@ -1,16 +1,26 @@
 import { Router } from "express";
 import { isLoggedIn } from "../middleware/authMiddleware.js";
 import { hashPassword, comparePassword } from "../util/passwordUtil.js";
-import { sendWelcomeEmail } from "../util/emailUtil.js";
 import db from "../database/connection.js";
 
 const router = Router();
 
 router.post("/api/signup", async (req, res) => {
-  const { email, password } = req.body;
+  let { email, password } = req.body || {};
+  email = email?.trim().toLowerCase();
 
   if (!email || !password) {
     return res.status(400).send({ message: "Email and password are required" });
+  }
+
+  if (!email.includes("@")) {
+    return res.status(400).send({ message: "Enter a valid email address" });
+  }
+
+  if (password.length < 8) {
+    return res.status(400).send({
+      message: "Password must be at least 8 characters long",
+    });
   }
 
   const existingUser = db
@@ -27,17 +37,12 @@ router.post("/api/signup", async (req, res) => {
     hashedPassword,
   );
 
-  try {
-    await sendWelcomeEmail(email);
-  } catch {
-    // Ignore email errors, signup should succeed
-  }
-
   res.status(201).send({ message: "User created" });
 });
 
 router.post("/api/login", async (req, res) => {
-  const { email, password } = req.body;
+  let { email, password } = req.body || {};
+  email = email?.trim().toLowerCase();
 
   if (!email || !password) {
     return res.status(400).send({ message: "Email and password are required" });

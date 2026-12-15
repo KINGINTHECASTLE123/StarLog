@@ -13,7 +13,8 @@ router.get("/api/observations", isLoggedIn, (req, res) => {
 });
 
 router.post("/api/observations", isLoggedIn, (req, res) => {
-  const { object, notes } = req.body || {};
+  let { object, notes } = req.body || {};
+  object = object?.trim();
 
   if (!object) {
     return res
@@ -46,10 +47,13 @@ router.delete("/api/observations/:id", isLoggedIn, (req, res) => {
 });
 
 router.patch("/api/observations/:id", isLoggedIn, (req, res) => {
-  const { object, notes } = req.body || {};
+  let { object, notes } = req.body || {};
+  object = object?.trim();
 
   if (!object) {
-    return res.status(400).send({ message: "An object must be defined" });
+    return res
+      .status(400)
+      .send({ message: "The object must be defined in the body" });
   }
   try {
     const result = db
