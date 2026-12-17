@@ -24,6 +24,11 @@ router.get("/api/observations", isLoggedIn, (req, res) => {
 
 router.post("/api/observations", isLoggedIn, (req, res) => {
   let { object, notes, category } = req.body || {};
+
+  if (typeof object !== "string") {
+    return res.status(400).send({ message: "Object is required" });
+  }
+
   object = object?.trim();
 
   if (!object) {
@@ -49,6 +54,11 @@ router.post("/api/observations", isLoggedIn, (req, res) => {
 
 router.put("/api/observations/:id", isLoggedIn, (req, res) => {
   let { object, notes, category } = req.body || {};
+
+  if (typeof object !== "string") {
+    return res.status(400).send({ message: "Object is required" });
+  }
+
   object = object?.trim();
 
   if (!object) {

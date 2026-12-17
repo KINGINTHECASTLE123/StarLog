@@ -11,6 +11,11 @@ router.get("/api/profile", isLoggedIn, (req, res) => {
 
 router.post("/api/signup", async (req, res) => {
   let { email, password } = req.body || {};
+
+  if (typeof email !== "string" || typeof password !== "string") {
+    return res.status(400).send({ message: "Email and password are required" });
+  }
+
   email = email?.trim().toLowerCase();
 
   if (!email || !password) {
@@ -50,6 +55,13 @@ router.post("/api/signup", async (req, res) => {
 
 router.post("/api/login", async (req, res) => {
   let { email, password } = req.body || {};
+
+  if (typeof email !== "string" || typeof password !== "string") {
+    return res.status(400).send({
+      message: "Email and password are required",
+    });
+  }
+
   email = email?.trim().toLowerCase();
 
   if (!email || !password) {
