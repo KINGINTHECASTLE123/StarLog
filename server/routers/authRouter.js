@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { isLoggedIn } from "../middleware/authMiddleware.js";
 import { hashPassword, comparePassword } from "../util/passwordUtil.js";
+import { validateEmailAndPassword } from "../util/validation.js";
 import db from "../database/connection.js";
 
 const router = Router();
@@ -12,15 +13,13 @@ router.get("/api/profile", isLoggedIn, (req, res) => {
 router.post("/api/signup", async (req, res) => {
   let { email, password } = req.body || {};
 
-  if (typeof email !== "string" || typeof password !== "string") {
-    return res.status(400).send({ message: "Email and password are required" });
+  const validationError = validateEmailAndPassword(email, password);
+
+  if (validationError) {
+    return res.status(400).send({ message: validationError });
   }
 
   email = email.trim().toLowerCase();
-
-  if (!email || !password) {
-    return res.status(400).send({ message: "Email and password are required" });
-  }
 
   if (!email.includes("@")) {
     return res.status(400).send({ message: "Enter a valid email address" });
@@ -56,17 +55,13 @@ router.post("/api/signup", async (req, res) => {
 router.post("/api/login", async (req, res) => {
   let { email, password } = req.body || {};
 
-  if (typeof email !== "string" || typeof password !== "string") {
-    return res.status(400).send({
-      message: "Email and password are required",
-    });
+  const validationError = validateEmailAndPassword(email, password);
+
+  if (validationError) {
+    return res.status(400).send({ message: validationError });
   }
 
   email = email.trim().toLowerCase();
-
-  if (!email || !password) {
-    return res.status(400).send({ message: "Email and password are required" });
-  }
 
   try {
     const user = db.prepare("SELECT * FROM users WHERE email = ?").get(email);

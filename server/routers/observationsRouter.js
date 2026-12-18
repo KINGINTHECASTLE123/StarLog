@@ -1,10 +1,9 @@
 import { Router } from "express";
 import { isLoggedIn } from "../middleware/authMiddleware.js";
+import { validateObservation } from "../util/validation.js";
 import db from "../database/connection.js";
 
 const router = Router();
-
-const categories = ["planet", "moon", "star", "galaxy", "nebula"];
 
 router.get("/api/observations", isLoggedIn, (req, res) => {
   try {
@@ -25,23 +24,13 @@ router.get("/api/observations", isLoggedIn, (req, res) => {
 router.post("/api/observations", isLoggedIn, (req, res) => {
   let { object, notes, category } = req.body || {};
 
-  if (typeof object !== "string") {
-    return res.status(400).send({ message: "Object is required" });
+  const validationError = validateObservation(object, category);
+
+  if (validationError) {
+    return res.status(400).send({ message: validationError });
   }
 
   object = object.trim();
-
-  if (!object) {
-    return res.status(400).send({ message: "Object is required" });
-  }
-
-  if (notes !== undefined && typeof notes !== "string") {
-    return res.status(400).send({ message: "Notes must be text" });
-  }
-
-  if (!categories.includes(category)) {
-    return res.status(400).send({ message: "Choose a valid category" });
-  }
 
   try {
     const result = db
@@ -59,23 +48,13 @@ router.post("/api/observations", isLoggedIn, (req, res) => {
 router.put("/api/observations/:id", isLoggedIn, (req, res) => {
   let { object, notes, category } = req.body || {};
 
-  if (typeof object !== "string") {
-    return res.status(400).send({ message: "Object is required" });
+  const validationError = validateObservation(object, category);
+
+  if (validationError) {
+    return res.status(400).send({ message: validationError });
   }
 
   object = object.trim();
-
-  if (!object) {
-    return res.status(400).send({ message: "Object is required" });
-  }
-
-  if (notes !== undefined && typeof notes !== "string") {
-    return res.status(400).send({ message: "Notes must be text" });
-  }
-
-  if (!categories.includes(category)) {
-    return res.status(400).send({ message: "Choose a valid category" });
-  }
 
   try {
     const result = db
