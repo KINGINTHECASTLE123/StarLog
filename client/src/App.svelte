@@ -41,6 +41,7 @@
       </ul>
 
       <ul>
+        <li><Link to="/privacy">Privacy Policy</Link></li>
         <li>{$user.email}</li>
         <li>
           <button type="button" class="logout-button" onclick={logout}>

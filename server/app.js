@@ -41,7 +41,7 @@ app.use(limiter);
 
 const authenticationLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  limit: 5,
+  limit: 10,
   skipSuccessfulRequests: true,
   legacyHeaders: false,
   message: {
@@ -83,7 +83,7 @@ io.on("connection", (socket) => {
   }
 
   socket.on("client-sent-observation", (data) => {
-    if (!data?.object) {
+    if (typeof data?.object !== "string" || !data.object.trim()) {
       return;
     }
 

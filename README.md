@@ -94,7 +94,7 @@ All endpoints except signup, login and logout require authentication.
 
 ## Security
 
-Login and signup endpoints are rate-limited to 5 failed attempts per 15 minutes to help prevent brute-force attacks.
+Login and signup endpoints are rate-limited to 10 failed attempts per 15 minutes to help prevent brute-force attacks.
 
 The backend uses Express CORS middleware to allow requests from `http://localhost:5173`. Credentials are enabled so that session cookies can be included in cross-origin requests. Socket.IO uses a matching CORS configuration.
 

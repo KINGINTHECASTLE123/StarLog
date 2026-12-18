@@ -16,7 +16,7 @@ router.post("/api/signup", async (req, res) => {
     return res.status(400).send({ message: "Email and password are required" });
   }
 
-  email = email?.trim().toLowerCase();
+  email = email.trim().toLowerCase();
 
   if (!email || !password) {
     return res.status(400).send({ message: "Email and password are required" });
@@ -62,7 +62,7 @@ router.post("/api/login", async (req, res) => {
     });
   }
 
-  email = email?.trim().toLowerCase();
+  email = email.trim().toLowerCase();
 
   if (!email || !password) {
     return res.status(400).send({ message: "Email and password are required" });

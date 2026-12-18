@@ -215,7 +215,9 @@
               <h3>{observation.object}</h3>
 
               <small class="card-meta">
-                {observation.category} ∙ {observation.observed_at.slice(0, 10)}
+                {observation.category} ∙ {new Date(
+                  observation.observed_at + "Z",
+                ).toLocaleDateString("da-DK")}
               </small>
 
               {#if observation.notes}

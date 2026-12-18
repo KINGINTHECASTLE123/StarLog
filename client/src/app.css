@@ -126,6 +126,10 @@
   --pico-border-color: #a93226;
 }
 
+select {
+  text-transform: capitalize;
+}
+
 @media (max-width: 768px) {
   .dashboard-layout {
     grid-template-columns: 1fr;

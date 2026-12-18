@@ -29,10 +29,14 @@ router.post("/api/observations", isLoggedIn, (req, res) => {
     return res.status(400).send({ message: "Object is required" });
   }
 
-  object = object?.trim();
+  object = object.trim();
 
   if (!object) {
     return res.status(400).send({ message: "Object is required" });
+  }
+
+  if (notes !== undefined && typeof notes !== "string") {
+    return res.status(400).send({ message: "Notes must be text" });
   }
 
   if (!categories.includes(category)) {
@@ -59,10 +63,14 @@ router.put("/api/observations/:id", isLoggedIn, (req, res) => {
     return res.status(400).send({ message: "Object is required" });
   }
 
-  object = object?.trim();
+  object = object.trim();
 
   if (!object) {
     return res.status(400).send({ message: "Object is required" });
+  }
+
+  if (notes !== undefined && typeof notes !== "string") {
+    return res.status(400).send({ message: "Notes must be text" });
   }
 
   if (!categories.includes(category)) {
